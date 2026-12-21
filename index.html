@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password Strength Analyzer</title>
+<style>
+  :root { --bg:#eef2f6; --ink:#14233b; --line:#8a9bb3; --field:#fff; color-scheme:light dark; }
+  @media (prefers-color-scheme:dark) { :root { --bg:#101b2d; --ink:#e8eef7; --line:#5d7090; --field:#182740; } }
+  body { margin:0; padding:2rem 1.25rem; background:var(--bg); color:var(--ink); font:1rem/1.5 Verdana,sans-serif; }
+  main { max-width:28rem; margin:auto; }
+  h1 { font:700 2rem/1.15 Georgia,serif; }
+  input[type=password], input[type=text] { box-sizing:border-box; width:100%; padding:.8rem; font-size:1.1rem; color:var(--ink); background:var(--field); border:2px solid var(--line); border-radius:6px; }
+  meter { width:100%; height:1.5rem; margin-top:1rem; }
+  #rating { font:700 1.5rem Georgia,serif; }
+  li { margin-bottom:.4rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Password Strength Analyzer</h1>
+  <p>Test a made-up password. It is checked on your device and is not sent anywhere.</p>
+  <input id="pw" type="password" aria-label="Password" placeholder="Type a password" autocomplete="off" autocapitalize="off">
+  <p><label><input id="show" type="checkbox"> Show password</label></p>
+  <meter id="bar" min="0" max="3" low="1.5" high="2.5" optimum="3" value="0"></meter>
+  <div id="rating" aria-live="polite"></div>
+  <ul id="tips"></ul>
+</main>
+<script>
+const COMMON = ["password","123456","123456789","qwerty","admin","letmein","welcome","iloveyou","password123"];
+const LEVELS = ["Very weak","Weak","Medium","Strong"];
+
+function analyze(p) {
+  if (COMMON.includes(p.toLowerCase()))
+    return [0, ["This is a very common password. Pick another."]];
+  let score = 0;
+  const tips = [];
+  if (p.length >= 16) score += 4;
+  else if (p.length >= 12) score += 3;
+  else if (p.length >= 8) { score += 1; tips.push("Make it at least 12 characters."); }
+  else tips.push("Too short. Use at least 12 characters.");
+
+  const variety = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(r => r.test(p)).length;
+  score += variety - 1;
+  if (variety < 3) tips.push("Mix upper and lower case, numbers and symbols.");
+  if (/(.)\1\1/.test(p)) { score -= 1; tips.push("Avoid repeated characters like 'aaa'."); }
+  if (/123|abc|qwe|password/i.test(p)) { score -= 2; tips.push("Avoid sequences and obvious words."); }
+
+  const level = (p.length < 8 || score <= 2) ? 1 : score <= 4 ? 2 : 3;
+  return [level, tips];
+}
+
+const $ = id => document.getElementById(id);
+$("pw").addEventListener("input", () => {
+  const p = $("pw").value;
+  const [level, tips] = p ? analyze(p) : [0, []];
+  $("bar").value = p ? Math.max(level, 0.3) : 0;
+  $("rating").textContent = p ? LEVELS[level] : "";
+  $("tips").replaceChildren(...tips.map(t => Object.assign(document.createElement("li"), {textContent: t})));
+});
+$("show").addEventListener("change", e => $("pw").type = e.target.checked ? "text" : "password");
+</script>
+</body>
+</html>
